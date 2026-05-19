@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<body style="text-align:center; font-family:Arial; background:#eef2f7;">
+
+<h2 style="color:#2563eb;">My Items</h2>
+
+{% if items|length == 0 %}
+<h3>No items added yet 😢</h3>
+{% endif %}
+
+{% for item in items %}
+
+<div style="background:white; margin:15px; padding:15px; border-radius:10px; display:inline-block; width:250px;">
+
+{% if item.image %}
+<img src="/static/uploads/{{ item.image }}" width="200">
+{% else %}
+<img src="https://via.placeholder.com/200">
+{% endif %}
+
+<h3>{{ item.name }}</h3>
+
+<p>Price: ₹{{ item.price }}</p>
+<p>{{ item.college }} - {{ item.city }}</p>
+
+<!-- 🗑 DELETE BUTTON -->
+<a href="/delete/{{item.name}}">
+<button style="background:red; color:white; border:none; padding:8px;">
+Delete
+</button>
+</a>
+
+</div>
+
+{% endfor %}
+
+</body>
+</html>

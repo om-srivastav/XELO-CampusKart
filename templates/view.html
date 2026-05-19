@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<body style="text-align:center; font-family:Arial; background:#eef2f7;">
+
+<h2 style="color:#2563eb;">XELO Marketplace</h2>
+<form method="GET">
+<input type="text" name="search" placeholder="Search item...">
+<button>Search</button>
+</form>
+<form method="GET">
+<input type="text" name="search" placeholder="Search item...">
+<button>Search</button>
+</form>
+
+<br>
+
+{% if items|length == 0 %}
+<h3>No items available 😢</h3>
+{% endif %}
+
+{% for item in items %}
+
+<div style="background:white; margin:15px; padding:15px; border-radius:10px; display:inline-block; width:250px;">
+
+{% if item.image %}
+<img src="/static/uploads/{{ item.image }}" width="200">
+{% else %}
+<img src="https://via.placeholder.com/200">
+{% endif %}
+
+<h3>{{ item.name }}</h3>
+
+<p>₹{{ item.price }} → <span style="color:green;">₹{{ item.offer }}</span></p>
+
+<p>{{ item.college }} - {{ item.city }}</p>
+
+<a href="https://wa.me/{{item.contact}}" target="_blank">
+<button style="background:#25D366; color:white; border:none; padding:8px;">
+Contact
+</button>
+</a>
+
+</div>
+
+{% endfor %}
+
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>XELO</title>
+</head>
+
+<body id="body" style="font-family:Arial; background:#eef2f7; text-align:center; transition:0.3s;">
+
+<h1 style="color:#2563eb; animation:fadeIn 2s;">XELO (Campus Kart)</h1>
+<h3 id="tagline" style="color:gray;">Buy Smart. Sell Easy.</h3>
+
+<!-- 🔥 TOP CONTROLS -->
+<div style="margin-bottom:15px;">
+
+<!-- 🌙 DARK MODE -->
+<button onclick="darkMode()">🌙</button>
+<button onclick="lightMode()">☀</button>
+
+<!-- 🌐 LANGUAGE -->
+<button onclick="langEN()">EN</button>
+<button onclick="langHI()">HI</button>
+
+<!-- 🔔 NOTIFICATION -->
+<button onclick="notify()">🔔</button>
+
+<!-- 🎤 MIC -->
+<button onclick="mic()">🎤</button>
+
+</div>
+
+<br>
+
+<div style="background:white; padding:20px; border-radius:10px; display:inline-block; box-shadow:0 0 15px rgba(0,0,0,0.1); transition:0.3s;">
+
+<a href="/login">Login</a><br><br>
+<a href="/signup">Signup</a><br><br>
+<a href="/add">Sell Item</a><br><br>
+<a href="/view">View Items</a><br><br>
+<a href="/myitems">My Items</a><br><br>
+<a href="/profile">Profile</a><br><br>
+<a href="/demo">Demo Items</a>
+
+</div>
+
+<script>
+function darkMode(){
+    document.getElementById("body").style.background = "black";
+    document.getElementById("body").style.color = "white";
+}
+
+function lightMode(){
+    document.getElementById("body").style.background = "#eef2f7";
+    document.getElementById("body").style.color = "black";
+}
+
+function notify(){
+    alert("🔔 New items available!");
+}
+
+function mic(){
+    alert("🎤 Voice search coming soon!");
+}
+
+function langEN(){
+    document.getElementById("tagline").innerText = "Buy Smart. Sell Easy.";
+}
+
+function langHI(){
+    document.getElementById("tagline").innerText = "स्मार्ट खरीदो, आसान बेचो";
+}
+</script>
+
+<style>
+@keyframes fadeIn {
+  from {opacity:0;}
+  to {opacity:1;}
+}
+</style>
+
+</body>
+</html>
