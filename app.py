@@ -1,36 +1,70 @@
 from flask import Flask, render_template, request, redirect, session
-import sqlite3, os
+import os
+import psycopg2
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.secret_key = 'xelo_secret'
 
-# UPLOAD FOLDER
-UPLOAD_FOLDER = os.path.join(os.getcwd(), 'static', 'uploads')
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+# ==========================
+# PostgreSQL Configuration
+# ==========================
+
+DATABASE_URL = os.environ.get(
+    "DATABASE_URL",
+    "postgresql://xelo_user:VIGl7g2DUoc24JceBepV9visfkJWAA5d@dpg-d911pieq1p3s738n1g00-a.oregon-postgres.render.com/xelo?sslmode=require"
+)
+
+def get_db_connection():
+    return psycopg2.connect(DATABASE_URL)
+
+# ==========================
+# Upload Folder
+# ==========================
+
+UPLOAD_FOLDER = os.path.join(os.getcwd(), "static", "uploads")
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
-# DATABASE INIT
+# ==========================
+# Database Initialization
+# ==========================
+
 def init_db():
-    conn = sqlite3.connect('xelo.db')
-    c = conn.cursor()
+    conn = get_db_connection()
+    cur = conn.cursor()
 
-    c.execute('''CREATE TABLE IF NOT EXISTS users
-                 (username TEXT, password TEXT)''')
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS users(
+            username VARCHAR(100) PRIMARY KEY,
+            password VARCHAR(100)
+        );
+    """)
 
-    c.execute('''CREATE TABLE IF NOT EXISTS items
-                 (name TEXT, price INTEGER, contact TEXT, seller TEXT, college TEXT, city TEXT, image TEXT)''')
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS items(
+            id SERIAL PRIMARY KEY,
+            name VARCHAR(255),
+            price INTEGER,
+            contact VARCHAR(20),
+            seller VARCHAR(100),
+            college VARCHAR(255),
+            city VARCHAR(255),
+            image TEXT
+        );
+    """)
 
     conn.commit()
+    cur.close()
     conn.close()
 
 init_db()
 
 # OFFER
 def calculate_offer(price):
-    return int(price) - int(price)*10//100
+    return int(price) - int(price) * 10 // 100
 
 # HOME
 @app.route('/')
@@ -38,33 +72,46 @@ def home():
     return render_template('index.html')
 
 # SIGNUP
-@app.route('/signup', methods=['GET','POST'])
+@app.route('/signup', methods=['GET', 'POST'])
 def signup():
     if request.method == 'POST':
         user = request.form.get('username')
         pwd = request.form.get('password')
 
-        conn = sqlite3.connect('xelo.db')
-        c = conn.cursor()
-        c.execute("INSERT INTO users VALUES (?,?)", (user, pwd))
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        cur.execute(
+            "INSERT INTO users (username, password) VALUES (%s, %s)",
+            (user, pwd)
+        )
+
         conn.commit()
+        cur.close()
         conn.close()
 
         return redirect('/login')
 
     return render_template('signup.html')
 
-# LOGIN
-@app.route('/login', methods=['GET','POST'])
+#Login
+@app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
         user = request.form.get('username')
         pwd = request.form.get('password')
 
-        conn = sqlite3.connect('xelo.db')
-        c = conn.cursor()
-        c.execute("SELECT * FROM users WHERE username=? AND password=?", (user, pwd))
-        result = c.fetchone()
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        cur.execute(
+            "SELECT * FROM users WHERE username=%s AND password=%s",
+            (user, pwd)
+        )
+
+        result = cur.fetchone()
+
+        cur.close()
         conn.close()
 
         if result:
@@ -76,7 +123,7 @@ def login():
     return render_template('login.html')
 
 # ADD ITEM
-@app.route('/add', methods=['GET','POST'])
+@app.route('/add', methods=['GET', 'POST'])
 def add():
     if 'user' not in session:
         return redirect('/login')
@@ -92,20 +139,22 @@ def add():
         file = request.files.get('image')
         filename = ""
 
-        try:
-            if file and file.filename != "":
-                filename = secure_filename(file.filename)
-                filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-                file.save(filepath)
-        except Exception as e:
-            print("ERROR SAVING FILE:", e)
-            filename = ""
+        if file and file.filename != "":
+            filename = secure_filename(file.filename)
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(filepath)
 
-        conn = sqlite3.connect('xelo.db')
-        c = conn.cursor()
-        c.execute("INSERT INTO items VALUES (?, ?, ?, ?, ?, ?, ?)",
-                  (name, price, contact, seller, college, city, filename))
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        cur.execute("""
+            INSERT INTO items
+            (name, price, contact, seller, college, city, image)
+            VALUES (%s,%s,%s,%s,%s,%s,%s)
+        """, (name, price, contact, seller, college, city, filename))
+
         conn.commit()
+        cur.close()
         conn.close()
 
         return redirect('/view')
@@ -117,15 +166,22 @@ def add():
 def view():
     search = request.args.get('search')
 
-    conn = sqlite3.connect('xelo.db')
-    c = conn.cursor()
+    conn = get_db_connection()
+    cur = conn.cursor()
 
     if search:
-        c.execute("SELECT * FROM items WHERE name LIKE ?", ('%'+search+'%',))
+        cur.execute(
+            "SELECT name, price, contact, seller, college, city, image FROM items WHERE name ILIKE %s",
+            ('%' + search + '%',)
+        )
     else:
-        c.execute("SELECT * FROM items")
+        cur.execute(
+            "SELECT name, price, contact, seller, college, city, image FROM items"
+        )
 
-    data = c.fetchall()
+    data = cur.fetchall()
+
+    cur.close()
     conn.close()
 
     items = []
@@ -144,17 +200,24 @@ def view():
 
     return render_template('view.html', items=items)
 
-
 # 🧑 MY ITEMS (NEW)
 @app.route('/myitems')
 def myitems():
     if 'user' not in session:
         return redirect('/login')
 
-    conn = sqlite3.connect('xelo.db')
-    c = conn.cursor()
-    c.execute("SELECT * FROM items WHERE seller=?", (session['user'],))
-    data = c.fetchall()
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT name, price, contact, seller, college, city, image
+        FROM items
+        WHERE seller=%s
+    """, (session['user'],))
+
+    data = cur.fetchall()
+
+    cur.close()
     conn.close()
 
     items = []
@@ -171,15 +234,21 @@ def myitems():
         })
 
     return render_template('myitems.html', items=items)
-
-
 # 🗑 DELETE ITEM (NEW)
 @app.route('/delete/<name>')
 def delete(name):
-    conn = sqlite3.connect('xelo.db')
-    c = conn.cursor()
-    c.execute("DELETE FROM items WHERE name=?", (name,))
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    cur.execute(
+        "DELETE FROM items WHERE name=%s",
+        (name,)
+    )
+
     conn.commit()
+
+    cur.close()
     conn.close()
 
     return redirect('/myitems')
